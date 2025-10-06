@@ -1,0 +1,31 @@
+# Core FastAPI dependencies
+fastapi==0.104.1
+mangum==0.17.0
+pydantic==2.4.2
+uvicorn==0.24.0
+starlette
+click
+
+# Data processing
+pandas==2.0.3
+numpy==1.26.4
+
+# HTTP requests
+requests==2.31.0
+
+# NASA Earthdata access
+earthaccess
+h5py
+
+# Date/time handling
+python-dateutil==2.8.2
+
+# AWS SDK (Lambda provides boto3 by default)
+# boto3
+
+# Performance
+anyio
+sniffio
+
+# Type hints
+typing-extensions

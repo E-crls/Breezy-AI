@@ -1,0 +1,53 @@
+● Air Quality & Weather API: AWS Serverless Architecture
+
+  Overview
+
+  The Air Quality & Weather API is a production-grade serverless application deployed on AWS Lambda that provides real-time air quality metrics and meteorological data by integrating multiple scientific data sources from NASA and OpenAQ. The architecture leverages containerized Lambda functions to handle complex
+  scientific computations while maintaining automatic scalability and cost-efficiency.
+
+  Architecture Components
+
+  The system implements a four-layer serverless architecture:
+
+  Public Endpoint Layer: AWS Lambda Function URLs provide a managed HTTPS endpoint (https://jujg5bnt5a7...lambda-url.us-west-2.on.aws/) serving as the single entry point for all client requests. This eliminates the need for API Gateway while maintaining built-in CORS support and authentication mechanisms.
+
+  Compute Layer: An AWS Lambda function runs a Docker container (~1.2 GB) built on Python 3.11, configured with 1024 MB memory and 300-second timeout. The container includes FastAPI for HTTP routing and Mangum as the ASGI-to-Lambda adapter. This containerized approach overcomes Lambda's 250MB package limit,
+  accommodating heavy scientific libraries (pandas, numpy, earthaccess) required for data processing.
+
+  Configuration Layer: Environment variables store API credentials for NASA Earthdata, OpenAQ, and NASA FIRMS. The architecture supports migration to AWS Secrets Manager for enhanced production security.
+
+  Storage & Monitoring: Amazon ECR hosts the container image with automated vulnerability scanning and versioning. CloudWatch Logs captures all execution logs, errors, and metrics (invocations, duration, errors, throttles) in the /aws/lambda/airquality-api log group.
+
+  Data Flow
+
+  Client requests flow through a seven-stage pipeline: (1) HTTPS request hits Lambda Function URL, (2) AWS validates origin/headers/CORS, (3) Lambda invokes container instance, (4) Mangum transforms Lambda event to ASGI request, (5) FastAPI routes to endpoint handler, (6) Data services fetch from external APIs
+  (NASA POWER, TEMPO, OpenAQ, FIRMS) and apply scientific transformations (NO₂ DU→μg/m³ conversion, EPA AQI calculation), (7) JSON response returns to client. Typical latency: 200-500ms (warm start) or 8-10s (cold start).
+
+  Scientific Data Integration
+
+  The architecture integrates four authoritative sources: NASA POWER (global meteorological data at 0.5° resolution), NASA TEMPO (satellite-based tropospheric NO₂/O₃ with hourly updates and ~10km resolution), OpenAQ (1,599 ground stations providing surface-level air quality measurements), and NASA FIRMS (active
+  fire detection with 3-5 hour latency). The system implements a hybrid approach, prioritizing ground measurements when available and using satellite-derived estimates as fallback.
+
+  Scalability & Performance
+
+  Lambda provides automatic horizontal scaling from zero to thousands of concurrent executions (default limit: 1,000, increasable on request). Each container instance processes one request at a time. Memory utilization: ~180-200 MB. Cold starts occur when initializing new containers (8-10s due to large image and
+  dependency loading); warm starts reuse existing containers (200-500ms). Provisioned Concurrency eliminates cold starts by maintaining pre-warmed instances at additional cost.
+
+  Operational Excellence
+
+  Deployment is fully automated via deploy-docker.sh: build container → push to ECR → update Lambda function → configure Function URL → set permissions. CloudWatch provides automatic monitoring with metrics dashboards, log analysis, and alarm configuration for proactive incident detection.
+
+  Cost Model
+
+  Pay-per-use pricing: $0.20 per 1M requests + $0.0000166667 per GB-second. Typical cost for 1M requests/month (500ms avg, 1024MB): $20-25. ECR storage: ~$0.10/month. CloudWatch Logs: ~$0.50-5/month. Variable costs scale proportionally with usage, making this architecture economical for both low-traffic 
+  applications and high-scale deployments compared to dedicated EC2 instances ($30/month minimum) or ECS Fargate (~$50/month).
+
+  Architectural Strengths
+
+  The serverless design provides: Simplicity (single-service deployment), Elasticity (automatic scaling without configuration), Reliability (multi-AZ by default), Maintainability (no OS patching or infrastructure management), Developer Experience (identical local/production environments), and Cost Efficiency (no
+  idle capacity charges). Future enhancements include ElastiCache for caching external APIs, DynamoDB for historical data, multi-region deployment for global latency reduction, and API Gateway integration for advanced features like throttling and usage plans.
+
+  Conclusion
+
+  This AWS serverless architecture successfully delivers a scalable, cost-effective scientific data service by leveraging Lambda's container support for complex computations while maintaining operational simplicity. The system integrates multiple authoritative environmental data sources to provide valuable health
+   insights through a well-documented REST API accessible to researchers, developers, and public health officials worldwide.
